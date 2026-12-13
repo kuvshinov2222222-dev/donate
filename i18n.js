@@ -20,7 +20,8 @@ window.DONATE_I18N = {
     rateNote: 'Курсы демонстрационные. При реальной оплате курс фиксирует провайдер.', notFound: 'Канал не найден', watch: 'Смотреть канал',
     payoutIn: 'Автор получает в',
     liveTitle: 'Перевод на кошелёк автора', liveText: 'Скопируйте адрес и отправьте сумму из своего криптокошелька. Перевод добровольный и не возвращается — проверьте сеть перед отправкой.',
-    done: 'Готово', thanksLive: 'Спасибо за поддержку! ❤'
+    done: 'Готово', thanksLive: 'Спасибо за поддержку! ❤', zeroFee: '0% комиссии сервиса.',
+    rateNoteLive: 'Курс приблизительный. Сумму вы указываете сами в своём кошельке.'
   },
   uk: {
     title: 'Підтримати канал', demo: 'ДЕМО-РЕЖИМ: реальні платежі вимкнено',
@@ -43,7 +44,8 @@ window.DONATE_I18N = {
     rateNote: 'Курси демонстраційні. Під час реальної оплати курс фіксує провайдер.', notFound: 'Канал не знайдено', watch: 'Дивитися канал',
     payoutIn: 'Автор отримує в',
     liveTitle: 'Переказ на гаманець автора', liveText: 'Скопіюйте адресу й надішліть суму зі свого криптогаманця. Переказ добровільний і не повертається — перевірте мережу перед відправленням.',
-    done: 'Готово', thanksLive: 'Дякуємо за підтримку! ❤'
+    done: 'Готово', thanksLive: 'Дякуємо за підтримку! ❤', zeroFee: '0% комісії сервісу.',
+    rateNoteLive: 'Курс приблизний. Суму ви вказуєте самі у своєму гаманці.'
   },
   en: {
     title: 'Support the channel', demo: 'DEMO MODE: real payments are disabled',
@@ -66,6 +68,7 @@ window.DONATE_I18N = {
     rateNote: 'Demo exchange rates. In a real payment the provider locks the rate.', notFound: 'Channel not found', watch: 'Watch channel',
     payoutIn: 'Creator receives in',
     liveTitle: 'Transfer to the creator’s wallet', liveText: 'Copy the address and send the amount from your crypto wallet. The transfer is voluntary and non-refundable — check the network before sending.',
-    done: 'Done', thanksLive: 'Thank you for your support! ❤'
+    done: 'Done', thanksLive: 'Thank you for your support! ❤', zeroFee: '0% service fee.',
+    rateNoteLive: 'Approximate rate. You enter the amount yourself in your wallet.'
   }
 };

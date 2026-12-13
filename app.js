@@ -85,10 +85,13 @@
       b.appendChild(el('div', { class: 'ico' }, ICON[id] || '•'));
       var body = el('div');
       body.appendChild(el('b', null, t('m_' + id)));
-      body.appendChild(el('small', null, t('m_' + id + '_d')));
+      // для прямых переводов показываем только сети, для которых у канала есть адрес
+      var nets = id === 'crypto_direct' ? Object.keys(cfg.networks).filter(function (n) { return ch.wallets[n]; }) : null;
+      var netLabels = nets && nets.map(function (n) { return cfg.networks[n].label.replace(' · ', ' (').replace(/$/, ')').replace(/^(\w+)\)$/, '$1'); });
+      body.appendChild(el('small', null, nets ? netLabels.join(', ') + ' — ' + t('zeroFee') : t('m_' + id + '_d')));
       var bd = el('div', { class: 'badges' });
-      m.badges.forEach(function (x) { bd.appendChild(el('span', { class: 'badge' }, x)); });
-      bd.appendChild(el('span', { class: 'badge' }, t('payoutIn') + ': ' + (m.payout === 'as sent' ? 'USDT/TON/SOL/BTC' : m.payout)));
+      (nets ? netLabels : m.badges).forEach(function (x) { bd.appendChild(el('span', { class: 'badge' }, x)); });
+      bd.appendChild(el('span', { class: 'badge' }, t('payoutIn') + ': ' + (m.payout === 'as sent' ? nets.map(function (n) { return n.split('_')[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join('/') : m.payout)));
       if (!ok) bd.appendChild(el('span', { class: 'badge na' }, t('unavailable')));
       body.appendChild(bd);
       b.appendChild(body);
@@ -163,6 +166,7 @@
     $('demoBanner').classList.add('hidden');
     $('name').closest('section').classList.add('hidden');      // в live нет сервера — имя/сообщение некуда сохранять
     var adm = document.querySelector('footer a[href="admin.html"]'); if (adm) adm.remove();
+    document.querySelector('[data-i="rateNote"]').setAttribute('data-i', 'rateNoteLive');
   }
 
   /* ---------- модальное окно ---------- */
