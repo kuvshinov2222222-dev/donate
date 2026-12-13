@@ -9,7 +9,7 @@
     lang: I18N[qs.get('lang')] ? qs.get('lang') : (navLang === 'uk' ? 'uk' : navLang === 'en' ? 'en' : 'ru'),
     country: null, currency: null, amount: 0, method: null, network: 'USDT_TON'
   };
-  var ICON = { ramp_card: '💳', nowpayments: '🔁', crypto_direct: '👛' };
+  var ICON = { privat_link: '💳', donatello: '🎁', ramp_card: '💳', nowpayments: '🔁', crypto_direct: '👛' };
   var $ = function (id) { return document.getElementById(id); };
   function t(k) { return I18N[state.lang][k] || k; }
   function el(tag, attrs, text) {
@@ -27,8 +27,10 @@
 
   function defaultCurrency() { return 'USD'; } // всё в $ по умолчанию; UAH/EUR/KZT/BYN — по выбору зрителя
 
+  // способ-ссылка показывается, только если у канала есть сама ссылка
+  function hasLink(m) { return m.kind !== 'link' || !!(ch.links && ch.links[m.urlKey]); }
   function availableMethods() {
-    return ch.methods.filter(function (id) { return cfg.methods[id] && C.isAvailable(cfg.methods[id], state.country); });
+    return ch.methods.filter(function (id) { var m = cfg.methods[id]; return m && hasLink(m) && C.isAvailable(m, state.country); });
   }
 
   function applyText() {
@@ -76,9 +78,14 @@
   function renderMethods() {
     var box = $('methods'); box.innerHTML = '';
     var avail = availableMethods();
-    if (!state.method || avail.indexOf(state.method) === -1) state.method = avail[0] || null;
+    if (!state.method || avail.indexOf(state.method) === -1) {
+      // по умолчанию — первый способ, который подходит для текущей суммы (например, Donatello требует от 5 €)
+      state.method = avail.filter(function (id) {
+        return C.quote({ config: cfg, methodId: id, amount: state.amount, currency: state.currency, country: state.country, network: id === 'crypto_direct' ? state.network : null }).ok;
+      })[0] || avail[0] || null;
+    }
     ch.methods.forEach(function (id) {
-      var m = cfg.methods[id]; if (!m) return;
+      var m = cfg.methods[id]; if (!m || !hasLink(m)) return;
       var ok = avail.indexOf(id) !== -1;
       var b = el('button', { class: 'method' + (id === state.method ? ' on' : ''), type: 'button', 'data-m': id });
       if (!ok) b.disabled = true;
@@ -136,9 +143,9 @@
     row(t('authorFee'), q.authorFeeUsd ? '− ' + money(q.authorFeeUsd) : '0');
     var payout = q.payout === 'as sent' ? (/^USDT_/.test(state.network) ? 'USDT' : (cfg.networks[state.network] || {}).label) : q.payout;
     row(t('authorGets'), t('approx') + ' $' + q.authorGetsUsd.toFixed(2) + ' → ' + payout, 'get');
-    row(t('min'), '$' + q.minUsd.toFixed(2));
+    row(t('min'), '$' + q.minUsd.toFixed(2) + (q.maxUsd ? ' – $' + q.maxUsd.toFixed(2) : ''));
     q.warnings.forEach(function (k) {
-      w.appendChild(el('div', { class: 'warn' + (k === 'below_min' || k === 'unavailable' ? ' bad' : '') }, t('w_' + k)));
+      w.appendChild(el('div', { class: 'warn' + (k === 'below_min' || k === 'above_max' || k === 'unavailable' ? ' bad' : '') }, t('w_' + k)));
     });
     $('go').disabled = !q.ok;
   }
@@ -182,13 +189,21 @@
       cb.onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(addr) : Promise.reject()).then(function () { cb.textContent = t('copied'); }, function () {}); };
       a.appendChild(cb); info.appendChild(a);
       if (/^DEMO_/.test(addr)) info.appendChild(el('div', { class: 'warn bad' }, t('demoAddr')));
+    } else if (cfg.methods[state.method].kind === 'link') {
+      var url = ch.links[cfg.methods[state.method].urlKey];
+      var pc = cfg.methods[state.method].payCurrency || 'UAH';
+      var payAmt = Math.ceil(C.fromUsd(q.usd, pc, cfg.rates));
+      info.appendChild(el('div', { class: 'note' }, t('enterAmount') + ' ' + (state.currency === pc ? S.fmtMoney(state.amount, pc) : t('approx') + ' ' + S.fmtMoney(payAmt, pc) + ' ($' + q.usd.toFixed(2) + ')')));
+      var go = el('a', { class: 'cta', href: url, target: '_blank', rel: 'noopener noreferrer', style: 'display:block;text-align:center;text-decoration:none;margin-top:8px' }, t('goPay') + ' →');
+      info.appendChild(go);
     } else {
       info.appendChild(el('div', { class: 'note' }, (cfg.methods[state.method].provider) + ' · ' + t('youPay') + ' ' + t('approx') + ' ' + money(q.payerTotalUsd)));
     }
     $('voluntary').checked = false; $('simulate').disabled = true;
     if (LIVE) {
-      document.querySelector('#modal [data-i="demoTitle"]').textContent = t('liveTitle');
-      document.querySelector('#modal [data-i="demoText"]').textContent = t('liveText');
+      var isLink = cfg.methods[state.method].kind === 'link';
+      document.querySelector('#modal [data-i="demoTitle"]').textContent = t(isLink ? 'linkTitle' : 'liveTitle');
+      document.querySelector('#modal [data-i="demoText"]').textContent = isLink ? t('linkText').replace('{p}', cfg.methods[state.method].provider) : t('liveText');
       $('simulate').textContent = t('done');
       info.classList.add('hidden');                              // адрес показываем после подтверждения добровольности
     }

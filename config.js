@@ -13,6 +13,20 @@ window.DONATE_CONFIG = {
   /* Способы оплаты. fee — оценки по RESEARCH.md (проверять перед запуском).
      payerPct/payerMinUsd — сверх суммы платит плательщик; authorPct — удерживается из суммы автора. */
   methods: {
+    /* Ссылка Приват24 на пополнение карты (Apple Pay / Google Pay, без доп. комиссии банка — новость ПриватБанка 12.11.2026).
+       kind 'link': кнопка появляется, только если у канала задана ссылка links[urlKey]. Номер карты не храним — только ссылку. */
+    privat_link: {
+      kind: 'link', urlKey: 'privat', provider: 'ПриватБанк (Приват24)', badges: ['Visa', 'Mastercard', 'Apple Pay', 'Google Pay'],
+      countries: ['UA', 'KZ', 'OTHER'], payout: 'UAH', payCurrency: 'UAH', minUsd: 1,
+      fee: { payerPct: 0, payerMinUsd: 0, authorPct: 0, networkUsd: 0 }
+    },
+    /* Donatello — украинская платформа донатов. На странице автора (14.12.2026): только карты банков ЕС, 5–50 €.
+       Комиссия — по тарифу Donatello (оценка, уточнить в кабинете). */
+    donatello: {
+      kind: 'link', urlKey: 'donatello', provider: 'Donatello', badges: ['Visa/Mastercard (EU)', '5–50 €'],
+      countries: ['UA', 'KZ', 'OTHER'], payout: 'UAH', payCurrency: 'EUR', minUsd: 5.4, maxUsd: 53.7,
+      fee: { payerPct: 0, payerMinUsd: 0, authorPct: 5, networkUsd: 0 }
+    },
     ramp_card: {
       kind: 'card', provider: 'Ramp Network (on-ramp)', badges: ['Visa', 'Mastercard', 'Apple Pay', 'Google Pay'],
       countries: ['UA', 'KZ', 'OTHER'], payout: 'USDT TRC20', minUsd: 10,
@@ -44,7 +58,9 @@ window.DONATE_CONFIG = {
       youtube: 'https://www.youtube.com/@CreatorAISUBplz',
       color: '#7c5cff',
       tagline: { ru: 'Оригинальные AI-мультсериалы каждый день', uk: 'Оригінальні AI-мультсеріали щодня', en: 'Original AI cartoon series every day' },
-      methods: ['ramp_card', 'nowpayments', 'crypto_direct'],
+      methods: ['privat_link', 'donatello', 'ramp_card', 'nowpayments', 'crypto_direct'],
+      // Ссылки на оплату картой (вписывает владелец): privat — из Приват24 «Дані картки → Посилання», donatello — https://donatello.to/<ник>
+      links: { privat: '', donatello: 'https://donatello.to/AI-creator.0' },
       // Реальный публичный адрес владельца (TON-кошелёк): принимает и USDT в сети TON, и TON.
       wallets: {
         USDT_TON: 'UQBcmJnD1ZrXstZXFcg9Gvn6hMWwsgItGncgVzYylEcgTLq2',
@@ -68,8 +84,13 @@ window.DONATE_CONFIG = {
 /* --- публичная сборка (build_public.py): рабочий режим, только прямые переводы --- */
 (function (c) {
   c.mode = 'live';
-  c.methods = { crypto_direct: c.methods.crypto_direct };
   var ch = c.channels.creatoraisubplz;
-  ch.methods = ['crypto_direct'];
+  // публикуем только то, что реально работает: ссылки на оплату картой (если заданы) и прямые переводы
+  var keep = ch.methods.filter(function (id) {
+    var m = c.methods[id];
+    return id === 'crypto_direct' || (m && m.kind === 'link' && ch.links && ch.links[m.urlKey]);
+  });
+  var methods = {}; keep.forEach(function (id) { methods[id] = c.methods[id]; });
+  c.methods = methods; ch.methods = keep;
   c.channels = { creatoraisubplz: ch };
 })(window.DONATE_CONFIG);

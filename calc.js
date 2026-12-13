@@ -36,6 +36,7 @@
     var minUsd = Math.max(cfg.minUsd, m.minUsd);
     var warnings = [];
     if (usd < minUsd) warnings.push('below_min');
+    if (m.maxUsd && usd > m.maxUsd) warnings.push('above_max');
     if (network > 0 && usd > 0 && network / usd >= 0.25) warnings.push('network_heavy');
     if (payerFee > 0 && usd > 0 && payerFee / usd >= 0.25) warnings.push('fee_heavy');
     if (opts.country && !isAvailable(m, opts.country)) warnings.push('unavailable');
@@ -48,7 +49,8 @@
       authorGetsUsd: round2(usd - authorFee),
       minUsd: minUsd,
       payout: m.payout,
-      ok: warnings.indexOf('below_min') === -1 && warnings.indexOf('unavailable') === -1 && usd > 0,
+      ok: warnings.indexOf('below_min') === -1 && warnings.indexOf('above_max') === -1 && warnings.indexOf('unavailable') === -1 && usd > 0,
+      maxUsd: m.maxUsd || null,
       warnings: warnings
     };
   }
